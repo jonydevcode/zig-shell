@@ -11,7 +11,7 @@ const builtin = @import("builtin");
 
 const builtins = [_][]const u8{ "echo", "exit", "type" };
 
-fn isExecutableLinux(file: std.fs.File) bool {
+fn isExecutableLinux(file: std.Io.File) bool {
     const linux = std.os.linux;
 
     var statx: linux.Statx = undefined;
