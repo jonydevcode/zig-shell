@@ -8,7 +8,7 @@ const std = @import("std");
 //     return std.meta.stringToEnum(Command, command);
 // }
 
-const builtins = [_][]u8{ "echo", "exit", "type" };
+const builtins = [_][]const u8{ "echo", "exit", "type" };
 
 pub fn main(init: std.process.Init) !void {
     var stdout = std.Io.File.stdout().writer(init.io, &.{});
