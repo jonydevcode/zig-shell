@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 
 // const Command = enum {
 //     exit,
@@ -9,6 +10,23 @@ const std = @import("std");
 // }
 
 const builtins = [_][]const u8{ "echo", "exit", "type" };
+
+fn isExecutableLinux(file: std.fs.File) bool {
+    const linux = std.os.linux;
+
+    var statx: linux.Statx = undefined;
+    const rc = linux.statx(
+        file.handle,
+        "",
+        linux.AT.EMPTY_PATH,
+        linux.STATX_MODE,
+        &statx,
+    );
+
+    if (linux.errno(rc) != .SUCCESS) return false;
+
+    return statx.mode & 0o111 != 0;
+}
 
 fn find_exe_in_path(io: std.Io, allocator: std.mem.Allocator, environ_map: *const std.process.Environ.Map, needle: []const u8) ?[]u8 {
     const env_path = environ_map.get("PATH") orelse return null;
@@ -34,12 +52,25 @@ fn find_exe_in_path(io: std.Io, allocator: std.mem.Allocator, environ_map: *cons
             var file = dir.openFile(io, entry.name, .{}) catch continue;
             defer file.close(io);
             var stat: std.c.Stat = undefined;
-            if (std.c.fstat(file.handle, &stat) != 0) continue;
-            if (stat.mode & 0o111 != 0) {
-                // std.debug.print("FILE EXEC: {s}\n", .{entry.name});
-                if (std.mem.eql(u8, entry.name, needle)) {
-                    return std.fs.path.join(allocator, &.{ final_part, "/", entry.name }) catch return null;
-                }
+
+            switch (builtin.os.tag) {
+                .macos => {
+                    if (std.c.fstat(file.handle, &stat) != 0) continue;
+                    if (stat.mode & 0o111 != 0) {
+                        // std.debug.print("FILE EXEC: {s}\n", .{entry.name});
+                        if (std.mem.eql(u8, entry.name, needle)) {
+                            return std.fs.path.join(allocator, &.{ final_part, "/", entry.name }) catch return null;
+                        }
+                    }
+                },
+                .linux => {
+                    if (isExecutableLinux(file)) {
+                        if (std.mem.eql(u8, entry.name, needle)) {
+                            return std.fs.path.join(allocator, &.{ final_part, "/", entry.name }) catch return null;
+                        }
+                    }
+                },
+                else => continue,
             }
         }
     }
@@ -70,8 +101,8 @@ pub fn main(init: std.process.Init) !void {
             } else if (std.mem.startsWith(u8, input, "type ")) {
                 const arg = input[5..];
                 var found_builtin = false;
-                for (builtins) |builtin| {
-                    if (std.mem.eql(u8, arg, builtin)) {
+                for (builtins) |cmd| {
+                    if (std.mem.eql(u8, arg, cmd)) {
                         try stdout.interface.print("{s} is a shell builtin\n", .{arg});
                         found_builtin = true;
                         break;
