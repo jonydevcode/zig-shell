@@ -19,7 +19,7 @@ fn isExecutableLinux(file: std.Io.File) bool {
         file.handle,
         "",
         linux.AT.EMPTY_PATH,
-        linux.STATX_MODE,
+        .{ .MODE = true },
         &statx,
     );
 
