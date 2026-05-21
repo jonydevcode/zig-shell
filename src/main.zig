@@ -1,12 +1,12 @@
 const std = @import("std");
 
-const Command = enum {
-    exit,
-};
+// const Command = enum {
+//     exit,
+// };
 
-fn parseCommand(command: []const u8) ?Command {
-    return std.meta.stringToEnum(Command, command);
-}
+// fn parseCommand(command: []const u8) ?Command {
+//     return std.meta.stringToEnum(Command, command);
+// }
 
 pub fn main(init: std.process.Init) !void {
     var stdout = std.Io.File.stdout().writer(init.io, &.{});
@@ -20,13 +20,20 @@ pub fn main(init: std.process.Init) !void {
         const maybe_input = try stdin.interface.takeDelimiter('\n');
 
         if (maybe_input) |input| {
-            const command = parseCommand(input) orelse {
+            if (std.mem.eql(u8, input, "exit")) {
+                return;
+            } else if (std.mem.startsWith(u8, input, "echo ")) {
+                try stdout.interface.print("{s}\n", .{input[5..]});
+            } else {
                 std.debug.print("{s}: command not found\n", .{input});
-                continue;
-            };
-            switch (command) {
-                .exit => return,
             }
+            // const command = parseCommand(input) orelse {
+            //     std.debug.print("{s}: command not found\n", .{input});
+            //     continue;
+            // };
+            // switch (command) {
+            //     .exit => return,
+            // }
         }
     }
 }
