@@ -38,7 +38,6 @@ fn findExecutableInPATH(io: Io, alloc: Allocator, environ_map: *const std.proces
     var it = std.mem.splitScalar(u8, env_path, ':');
     while (it.next()) |part| {
         const home = environ_map.get("HOME") orelse "";
-
         const final_part = if (std.mem.startsWith(u8, part, "~/"))
             std.fs.path.join(alloc, &.{ home, part[2..] }) catch continue
         else
@@ -90,6 +89,11 @@ pub fn main(init: std.process.Init) !void {
         if (try stdin.interface.takeDelimiter('\n')) |input| {
             if (std.mem.eql(u8, input, "exit")) {
                 return;
+            } else if (std.mem.eql(u8, input, "cwd")) {
+                const cwd = std.Io.Dir.cwd();
+                var tmpbuf: [std.Io.Dir.max_path_bytes]u8 = undefined;
+                const cwd_path_len = try cwd.realPathFile(init.io, ".", &tmpbuf);
+                try stdout.interface.print("{s}\n", .{tmpbuf[0..cwd_path_len]});
             } else if (std.mem.startsWith(u8, input, "echo ")) {
                 try stdout.interface.print("{s}\n", .{input[5..]});
             } else if (std.mem.startsWith(u8, input, "type ")) {
@@ -124,17 +128,12 @@ pub fn main(init: std.process.Init) !void {
 
                 if (findExecutableInPATH(init.io, allocator, init.environ_map, argv[0])) |exe_path| {
                     defer allocator.free(exe_path);
-                    // try stdout.interface.print("spawning {s} with {s}\n", .{ argv[0], exe_path });
                     const result = try std.process.run(allocator, init.io, .{ .argv = argv });
                     defer allocator.free(result.stderr);
                     defer allocator.free(result.stdout);
 
                     try stdout.interface.print("{s}", .{result.stdout});
                     try stderr.interface.print("{s}", .{result.stderr});
-
-                    // const child = try std.process.spawn(init.io, .{ .argv = argv });
-                    // const term = try child.wait(init.io);
-                    // _ = term;
                 } else {
                     try stdout.interface.print("{s}: command not found\n", .{input});
                 }
