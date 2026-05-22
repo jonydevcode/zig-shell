@@ -160,6 +160,14 @@ const TokenIterator = struct {
 
         return buf[0..buf_pos];
     }
+
+    // pub fn slices(self: *TokenIterator, slicebuf: [][]u8) [][]const u8 {
+    //     var slicebufpos: usize = 0;
+    //     while (self.next(slicebuf[slicebufpos])) {
+    //         slicebufpos += 1;
+    //     }
+    //     return slicebuf[0..slicebufpos];
+    // }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -191,7 +199,6 @@ fn handleType(state: *ShellState, arg: []const u8) !void {
             try state.stdout.interface.print("{s}: not found\n", .{arg});
         }
     }
-    unreachable;
 }
 
 fn handleRun(state: *ShellState, input: []const u8) !bool {
@@ -203,12 +210,17 @@ fn handleRun(state: *ShellState, input: []const u8) !bool {
     var args_buf: [256][]const u8 = undefined;
     var argc: usize = 0;
 
-    var it = std.mem.splitScalar(u8, input, ' ');
-    while (it.next()) |part| {
-        if (part.len == 0) continue;
+    var it = TokenIterator.init(input);
+    var buf: [4096]u8 = undefined;
+    while (it.next(&buf)) |part| {
         if (argc >= args_buf.len) return error.TooManyArguments;
-        args_buf[argc] = part;
+        args_buf[argc] = try allocator.dupe(u8, part);
         argc += 1;
+    }
+    defer {
+        for (args_buf[0..argc]) |arg| {
+            allocator.free(arg);
+        }
     }
 
     const argv = args_buf[0..argc];
