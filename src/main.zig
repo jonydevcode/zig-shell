@@ -64,10 +64,21 @@ fn findExecutableInPATH(io: Io, alloc: Allocator, environ_map: *const std.proces
 }
 
 /// Returns the new cwd if successful. null otherwise.
-fn handleCd(io: Io, arg: []u8, cwd: Dir) ?Dir {
+fn handleCd(io: Io, arg: []u8, cwd: Dir, environ_map: *const std.process.Environ.Map) ?Dir {
     if (std.mem.startsWith(u8, arg, "/")) {
         // absolute path
         return std.Io.Dir.openDirAbsolute(io, arg, .{}) catch null;
+    } else if (std.mem.eql(u8, arg, "~")) {
+        const home = environ_map.get("HOME") orelse "";
+        return std.Io.Dir.openDirAbsolute(io, home, .{}) catch null;
+    } else if (std.mem.startsWith(u8, arg, "~/")) {
+        const home = environ_map.get("HOME") orelse "";
+        var tmpbuf: [Dir.max_path_bytes]u8 = undefined;
+        @memcpy(tmpbuf[0..home.len], home);
+        tmpbuf[home.len] = '/';
+        @memcpy(tmpbuf[home.len + 1 ..][0..arg.len], arg);
+        const new_len = home.len + 1 + arg.len;
+        return std.Io.Dir.openDirAbsolute(io, tmpbuf[0..new_len], .{}) catch null;
     } else {
         return cwd.openDir(io, arg, .{}) catch null;
     }
@@ -110,7 +121,7 @@ pub fn main(init: std.process.Init) !void {
                 try stdout.interface.print("{s}\n", .{tmpbuf[0..cwd_path_len]});
             } else if (std.mem.startsWith(u8, input, "cd ")) {
                 const arg = input[3..];
-                if (handleCd(init.io, arg, cwd)) |new_cwd| {
+                if (handleCd(init.io, arg, cwd, init.environ_map)) |new_cwd| {
                     cwd = new_cwd;
                 } else {
                     try stdout.interface.print("cd: {s}: No such file or directory\n", .{arg});
@@ -149,7 +160,7 @@ pub fn main(init: std.process.Init) !void {
 
                 if (findExecutableInPATH(init.io, allocator, init.environ_map, argv[0])) |exe_path| {
                     defer allocator.free(exe_path);
-                    const result = try std.process.run(allocator, init.io, .{ .argv = argv });
+                    const result = try std.process.run(allocator, init.io, .{ .argv = argv, .cwd = .{ .dir = cwd } });
                     defer allocator.free(result.stderr);
                     defer allocator.free(result.stdout);
 
