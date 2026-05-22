@@ -33,7 +33,7 @@ fn isExecutable(file: File) bool {
     unreachable;
 }
 
-fn findExecutableInPATH(io: std.Io, alloc: Allocator, environ_map: *const std.process.Environ.Map, needle: []const u8) ?[]const u8 {
+fn findExecutableInPATH(io: Io, alloc: Allocator, environ_map: *const std.process.Environ.Map, needle: []const u8) ?[]const u8 {
     const env_path = environ_map.get("PATH") orelse return null;
     var it = std.mem.splitScalar(u8, env_path, ':');
     while (it.next()) |part| {
@@ -74,6 +74,7 @@ fn isBuiltIn(arg: []u8) bool {
 
 pub fn main(init: std.process.Init) !void {
     var stdout = std.Io.File.stdout().writer(init.io, &.{});
+    var stderr = std.Io.File.stderr().writer(init.io, &.{});
 
     // allocator
     var debug_allocator = std.heap.DebugAllocator(.{}).init;
@@ -86,9 +87,7 @@ pub fn main(init: std.process.Init) !void {
         var stdin_buffer: [4096]u8 = undefined;
         var stdin = std.Io.File.stdin().readerStreaming(init.io, &stdin_buffer);
 
-        const maybe_input = try stdin.interface.takeDelimiter('\n');
-
-        if (maybe_input) |input| {
+        if (try stdin.interface.takeDelimiter('\n')) |input| {
             if (std.mem.eql(u8, input, "exit")) {
                 return;
             } else if (std.mem.startsWith(u8, input, "echo ")) {
@@ -106,7 +105,39 @@ pub fn main(init: std.process.Init) !void {
                     }
                 }
             } else {
-                std.debug.print("{s}: command not found\n", .{input});
+                // 1. determine the command
+                // 2. check if it's an exe
+                // 3a. if yes, then split the args and run the exe with the args
+                // 3b. if no, then spit out `command not found`
+                var args_buf: [256][]const u8 = undefined;
+                var argc: usize = 0;
+
+                var it = std.mem.splitScalar(u8, input, ' ');
+                while (it.next()) |part| {
+                    if (part.len == 0) continue;
+                    if (argc >= args_buf.len) return error.TooManyArguments;
+                    args_buf[argc] = part;
+                    argc += 1;
+                }
+
+                const argv = args_buf[0..argc];
+
+                if (findExecutableInPATH(init.io, allocator, init.environ_map, argv[0])) |exe_path| {
+                    defer allocator.free(exe_path);
+                    // try stdout.interface.print("spawning {s} with {s}\n", .{ argv[0], exe_path });
+                    const result = try std.process.run(allocator, init.io, .{ .argv = argv });
+                    defer allocator.free(result.stderr);
+                    defer allocator.free(result.stdout);
+
+                    try stdout.interface.print("{s}", .{result.stdout});
+                    try stderr.interface.print("{s}", .{result.stderr});
+
+                    // const child = try std.process.spawn(init.io, .{ .argv = argv });
+                    // const term = try child.wait(init.io);
+                    // _ = term;
+                } else {
+                    try stdout.interface.print("{s}: command not found\n", .{input});
+                }
             }
         }
     }
