@@ -5,7 +5,7 @@ const Io = std.Io;
 const File = std.Io.File;
 const assert = std.debug.assert;
 
-const builtin_commands = [_][]const u8{ "echo", "exit", "type" };
+const builtin_commands = [_][]const u8{ "echo", "exit", "type", "pwd" };
 
 fn isExecutable(file: File) bool {
     if (builtin.target.os.tag.isDarwin()) {
@@ -89,7 +89,7 @@ pub fn main(init: std.process.Init) !void {
         if (try stdin.interface.takeDelimiter('\n')) |input| {
             if (std.mem.eql(u8, input, "exit")) {
                 return;
-            } else if (std.mem.eql(u8, input, "cwd")) {
+            } else if (std.mem.eql(u8, input, "pwd")) {
                 const cwd = std.Io.Dir.cwd();
                 var tmpbuf: [std.Io.Dir.max_path_bytes]u8 = undefined;
                 const cwd_path_len = try cwd.realPathFile(init.io, ".", &tmpbuf);
