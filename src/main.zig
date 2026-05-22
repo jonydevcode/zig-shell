@@ -113,7 +113,7 @@ pub fn main(init: std.process.Init) !void {
                 if (handleCd(init.io, arg, cwd)) |new_cwd| {
                     cwd = new_cwd;
                 } else {
-                    try stdout.interface.print("cd: {s}: No such file or directory", .{arg});
+                    try stdout.interface.print("cd: {s}: No such file or directory\n", .{arg});
                 }
             } else if (std.mem.startsWith(u8, input, "echo ")) {
                 try stdout.interface.print("{s}\n", .{input[5..]});
