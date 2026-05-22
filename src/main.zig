@@ -3,6 +3,7 @@ const builtin = @import("builtin");
 const Allocator = std.mem.Allocator;
 const Io = std.Io;
 const File = std.Io.File;
+const Dir = std.Io.Dir;
 const assert = std.debug.assert;
 
 const builtin_commands = [_][]const u8{ "echo", "exit", "type", "pwd" };
@@ -62,6 +63,17 @@ fn findExecutableInPATH(io: Io, alloc: Allocator, environ_map: *const std.proces
     return null;
 }
 
+/// Returns the new cwd if successful. null otherwise.
+fn handleCd(io: Io, arg: []u8, cwd: Dir) ?Dir {
+    if (std.mem.startsWith(u8, arg, "/")) {
+        // absolute path
+        return std.Io.Dir.openDirAbsolute(io, arg, .{}) catch null;
+    } else {
+        return cwd.openDir(io, arg, .{}) catch null;
+    }
+    unreachable;
+}
+
 fn isBuiltIn(arg: []u8) bool {
     for (builtin_commands) |cmd| {
         if (std.mem.eql(u8, arg, cmd)) {
@@ -80,6 +92,9 @@ pub fn main(init: std.process.Init) !void {
     defer std.debug.assert(debug_allocator.deinit() == .ok);
     const allocator = debug_allocator.allocator();
 
+    // cwd
+    var cwd = Dir.cwd();
+
     while (true) {
         try stdout.interface.print("$ ", .{});
 
@@ -90,10 +105,16 @@ pub fn main(init: std.process.Init) !void {
             if (std.mem.eql(u8, input, "exit")) {
                 return;
             } else if (std.mem.eql(u8, input, "pwd")) {
-                const cwd = std.Io.Dir.cwd();
                 var tmpbuf: [std.Io.Dir.max_path_bytes]u8 = undefined;
                 const cwd_path_len = try cwd.realPathFile(init.io, ".", &tmpbuf);
                 try stdout.interface.print("{s}\n", .{tmpbuf[0..cwd_path_len]});
+            } else if (std.mem.startsWith(u8, input, "cd ")) {
+                const arg = input[3..];
+                if (handleCd(init.io, arg, cwd)) |new_cwd| {
+                    cwd = new_cwd;
+                } else {
+                    try stdout.interface.print("cd: {s}: No such file or directory", .{arg});
+                }
             } else if (std.mem.startsWith(u8, input, "echo ")) {
                 try stdout.interface.print("{s}\n", .{input[5..]});
             } else if (std.mem.startsWith(u8, input, "type ")) {
