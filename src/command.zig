@@ -36,13 +36,15 @@ pub fn findExecutableInPath(io: Io, alloc: Allocator, environ_map: *const std.pr
     return null;
 }
 
-pub fn execute(state: *ShellState, input: []const u8) !bool {
+pub fn execute(state: *ShellState, input: []const u8) !void {
     // 1. determine the command
     // 2. check if it's an exe
     // 3a. if yes, then split the args and run the exe with the args
     // 3b. if no, then spit out `command not found`
     var args = try Args.init(state.allocator, input);
     defer args.deinit();
+
+    if (args.len <= 0) return;
 
     if (findExecutableInPath(state.io, state.allocator, state.environ_map, args.argv[0])) |exe_path| {
         defer state.allocator.free(exe_path);
@@ -52,9 +54,7 @@ pub fn execute(state: *ShellState, input: []const u8) !bool {
 
         try state.stdout.interface.print("{s}", .{result.stdout});
         try state.stderr.interface.print("{s}", .{result.stderr});
-        return true;
     } else {
-        return false;
+        try state.stdout.interface.print("{s}: command not found\n", .{input});
     }
-    unreachable;
 }

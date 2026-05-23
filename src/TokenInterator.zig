@@ -74,6 +74,14 @@ pub fn next(self: *TokenIterator, buf: []u8) ?[]const u8 {
                 if (c == '"') {
                     // found the end
                     state = ParserState.normal;
+                } else if (c == '\\') {
+                    token_started = true;
+                    // assume we don't have to deal with these cases yet:
+                    // next_c is {EOF, \n}
+                    buf[buf_pos] = next_c orelse return null;
+                    buf_pos += 1;
+                    self.index += 2;
+                    continue;
                 } else {
                     buf[buf_pos] = c;
                     buf_pos += 1;

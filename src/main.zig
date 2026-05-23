@@ -41,12 +41,9 @@ pub fn main(init: std.process.Init) !void {
             } else if (std.mem.startsWith(u8, input, "echo ")) {
                 try builtins.handleEcho(&state, input);
             } else if (std.mem.startsWith(u8, input, "type ")) {
-                // const arg = input[5..];
                 try builtins.handleType(&state, input);
             } else {
-                if (!try command.execute(&state, input)) {
-                    try stdout.interface.print("{s}: command not found\n", .{input});
-                }
+                try command.execute(&state, input);
             }
         }
     }
