@@ -26,7 +26,6 @@ pub fn next(self: *TokenIterator, buf: []u8) ?[]const u8 {
 
     var state = ParserState.normal;
     var buf_pos: usize = 0;
-    var token_started = false; // true, once it encounters anything that begins or continues a token
 
     while (self.index < self.input.len) {
         const c = self.input[self.index];
@@ -35,7 +34,6 @@ pub fn next(self: *TokenIterator, buf: []u8) ?[]const u8 {
         switch (state) {
             .normal => {
                 if (c == '\\') {
-                    token_started = true;
                     // assume we don't have to deal with these cases yet:
                     // next_c is {EOF, \n}
                     buf[buf_pos] = next_c orelse return null;
@@ -75,7 +73,6 @@ pub fn next(self: *TokenIterator, buf: []u8) ?[]const u8 {
                     // found the end
                     state = ParserState.normal;
                 } else if (c == '\\') {
-                    token_started = true;
                     // assume we don't have to deal with these cases yet:
                     // next_c is {EOF, \n}
                     buf[buf_pos] = next_c orelse return null;

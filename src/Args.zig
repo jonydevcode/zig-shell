@@ -24,7 +24,6 @@ pub fn init(allocator: Allocator, input: []const u8) !Args {
         // this block exists to limit the lifetime of the free() call
         // to each iteration, not the entire for loop duration
         {
-            // TODO: Implement the escaping here
             const s = try allocator.dupe(u8, part);
             errdefer allocator.free(s);
 
