@@ -1,34 +1,23 @@
-[![progress-banner](https://backend.codecrafters.io/progress/shell/33261e10-8f00-47d4-bd62-0aa4c8ea7333)](https://app.codecrafters.io/users/codecrafters-bot?r=2qF)
+# CodeCrafters Shell (Zig)
 
-This is a starting point for Zig solutions to the
-["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview).
+Copyright 2026 jonydevcode
 
-In this challenge, you'll build your own POSIX compliant shell that's capable of
+![No LLM Generation](https://img.shields.io/badge/LLM%20generation-none-brightgreen)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)](./LICENSE)
+
+Excerpt from CodeCrafters: In this challenge, you'll build your own POSIX compliant shell that's capable of
 interpreting shell commands, running external programs and builtin commands like
 cd, pwd, echo and more. Along the way, you'll learn about shell command parsing,
 REPLs, builtin commands, and more.
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+## AI Use Disclosure
 
-# Passing the first stage
+The current contents of this repository were written without LLM/AI code generation.
 
-The entry point for your `shell` implementation is in `src/main.zig`. Study and
-uncomment the relevant code, then run the command below to execute the tests on
-our servers:
+Contributors should disclose any substantial LLM/AI assistance in pull requests before AI-generated or AI-assisted changes are accepted.
+
+## Submission
 
 ```sh
 codecrafters submit
 ```
-
-Time to move on to the next stage!
-
-# Stage 2 & beyond
-
-Note: This section is for stages 2 and beyond.
-
-1. Ensure you have `zig (0.16)` installed locally
-1. Run `./your_program.sh` to run your program, which is implemented in
-   `src/main.zig`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
